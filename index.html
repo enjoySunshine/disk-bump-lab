@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第八格 · 双圆盘碰撞场地记录 — disk-bump-lab</title>
+<style>
+  @font-face {
+    font-family: "BumpCJK";
+    src: url("demo/fonts/bump-cjk.ttf") format("truetype");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+  }
+  :root {
+    --paper: #f4f1ea;
+    --card: #fffdf8;
+    --ink: #211d19;
+    --muted: #6f675c;
+    --faint: #8d8578;
+    --line: #e4ddcf;
+    --line-strong: #d4cbbb;
+    --blue: #1d4ed8;
+    --blue-deep: #1e3a8a;
+    --blue-fill: #dbeafe;
+    --orange: #c2410c;
+    --orange-deep: #7c2d12;
+    --orange-fill: #ffedd5;
+    --cross: #dc2626;
+    --green: #15803d;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono",
+            "BumpCJK", "WenQuanYi Micro Hei", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+            "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC",
+            "BumpCJK", "WenQuanYi Micro Hei", sans-serif;
+    --shadow: 0 1px 2px rgba(33, 29, 25, .05), 0 10px 30px -12px rgba(33, 29, 25, .18);
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.7;
+    font-size: 16px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+
+  /* ---------- masthead ---------- */
+  .masthead { background: #1c1917; color: #f5f0e6; border-bottom: 3px solid #b45309; }
+  .mast-inner { display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+                padding-top: 14px; padding-bottom: 14px; flex-wrap: wrap; }
+  .brand { font-weight: 700; letter-spacing: .02em; font-size: 17px; }
+  .brand-mark { color: #f59e0b; margin-right: 8px; }
+  .brand-sub { color: #b8ad9c; font-weight: 400; font-size: 14px; margin-left: 10px; }
+  .mast-meta { font-family: var(--mono); font-size: 12.5px; color: #c9bfac; }
+
+  /* ---------- hero ---------- */
+  .hero-head { padding: 44px 0 26px; }
+  .eyebrow { font-family: var(--mono); font-size: 12.5px; letter-spacing: .08em;
+             color: var(--orange); text-transform: uppercase; margin: 0 0 12px; font-weight: 600; }
+  h1 { font-size: clamp(28px, 4.2vw, 42px); line-height: 1.25; margin: 0 0 16px; letter-spacing: -.01em; }
+  .h1-sub { display: block; color: var(--muted); font-size: .62em; font-weight: 600; margin-top: 8px; }
+  .lead { max-width: 880px; color: #443e35; font-size: 16.5px; margin: 0 0 20px; }
+  .lead b { color: var(--ink); }
+  .fact-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip { background: var(--card); border: 1px solid var(--line-strong); border-radius: 999px;
+          padding: 7px 15px; font-size: 13.5px; color: #443e35; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .chip b { font-family: var(--mono); font-weight: 700; }
+  .chip.chip-blue b { color: var(--blue); }
+  .chip.chip-orange b { color: var(--orange); }
+  .chip.chip-ink b { color: var(--ink); }
+
+  /* ---------- cards & grid ---------- */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+          box-shadow: var(--shadow); padding: 24px 26px; margin-bottom: 24px; }
+  .grid-main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr); gap: 24px;
+                align-items: start; }
+  .grid-main .card { margin-bottom: 0; }
+  .card-h { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            margin-bottom: 14px; flex-wrap: wrap; }
+  .card-h h2 { font-size: 19px; margin: 0; letter-spacing: .01em; }
+  .tag { font-size: 12px; color: var(--muted); background: #f3eee3; border: 1px solid var(--line);
+         border-radius: 999px; padding: 3px 11px; white-space: nowrap; }
+
+  /* ---------- scene svg ---------- */
+  .scene-wrap { border: 1px solid var(--line); border-radius: 12px; background:
+      linear-gradient(180deg, #fdfcf8 0%, #faf7ef 100%); overflow: hidden; }
+  #scene svg { display: block; width: 100%; height: auto; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px 22px; margin-top: 14px; font-size: 13px; color: #4c453b; }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .mk-cross { width: 14px; height: 14px; position: relative; display: inline-block; }
+  .mk-cross::before, .mk-cross::after { content: ""; position: absolute; background: var(--cross); }
+  .mk-cross::before { left: 6px; top: 1px; width: 2.4px; height: 12px; }
+  .mk-cross::after { top: 6px; left: 1px; height: 2.4px; width: 12px; }
+  .mk-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block;
+            border: 2.5px solid #fff; box-shadow: 0 0 0 1.5px currentColor; }
+  .mk-dot.blue { background: var(--blue); color: var(--blue); }
+  .mk-dot.orange { background: var(--orange); color: var(--orange); }
+  .figure-note { margin: 12px 0 0; font-size: 13.5px; color: var(--muted); }
+  .figure-note b { font-family: var(--mono); color: var(--ink); }
+
+  /* ---------- record table ---------- */
+  .record-table, .steps-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .record-table th, .record-table td { padding: 11px 12px; text-align: left; vertical-align: middle;
+                                        border-bottom: 1px solid var(--line); }
+  .record-table thead th { font-size: 12.5px; letter-spacing: .05em; color: var(--muted);
+                           background: #f6f1e6; border-bottom: 2px solid var(--line-strong); }
+  .record-table thead th:nth-child(2), .record-table thead th:nth-child(3) { text-align: center; }
+  .record-table tbody th { font-weight: 600; color: #3a342b; width: 34%; }
+  .record-table .r { display: inline-block; font-family: var(--mono); font-size: 11.5px;
+                     color: var(--muted); font-weight: 500; margin-top: 2px; }
+  .record-table td { font-family: var(--mono); font-size: 13.5px; white-space: nowrap; }
+  .record-table td.c-start { text-align: center; color: #57504a; }
+  .record-table td.c-final { text-align: center; color: var(--ink); font-weight: 700; }
+  .record-table tr.row-dist td { border-bottom: 1px solid var(--line-strong); }
+  .record-table tr.row-dist td.c-final { color: #0f766e; font-size: 16px; }
+  .record-table .move-cell { font-family: var(--sans); font-size: 13px; line-height: 1.55; white-space: normal; }
+  .record-table .move-cell .mono { font-family: var(--mono); }
+  .remark { margin-top: 16px; background: #fdf6e9; border: 1px solid #ecd9b4; border-left: 4px solid #b45309;
+            border-radius: 10px; padding: 13px 16px; font-size: 13.5px; color: #5b4a2f; }
+  .remark strong { color: #7c2d12; }
+  .remark .num26 { font-family: var(--mono); font-weight: 700; font-size: 15px; color: #9a3412; }
+  .check { margin: 14px 0 0; font-size: 13px; font-family: var(--mono); border-radius: 9px;
+           padding: 10px 13px; border: 1px dashed var(--line-strong); color: var(--muted); background: #faf7ef; }
+  .check.ok { color: var(--green); border-color: #bbf7d0; background: #f0fdf4; border-style: solid; }
+  .check.bad { color: #b91c1c; border-color: #fecaca; background: #fef2f2; border-style: solid; }
+
+  /* ---------- steps ---------- */
+  .step-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn { font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; border-radius: 9px;
+         padding: 8px 16px; border: 1px solid var(--ink); background: var(--ink); color: #faf7ef;
+         transition: transform .05s ease, background .15s ease, opacity .15s; }
+  .btn:hover { background: #3a342b; }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+  .btn.ghost:hover { background: #f3eee3; }
+  .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .steps-table { min-width: 720px; }
+  .steps-table th, .steps-table td { padding: 9px 12px; text-align: right; border-bottom: 1px solid var(--line);
+                                      font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+  .steps-table th:first-child, .steps-table td:first-child { text-align: center; }
+  .steps-table thead th { background: #f6f1e6; color: var(--muted); font-size: 12px; letter-spacing: .04em; }
+  .steps-table tbody tr:last-child td { border-bottom: none; }
+  .steps-table tr.row-final { background: #ecfdf5; }
+  .steps-table tr.row-final td { font-weight: 700; color: #065f46; }
+  .steps-table tr.is-current { outline: 2px solid #b45309; outline-offset: -2px; background: #fef3c7; }
+  .steps-table tr.is-current.row-final { background: #fde68a; }
+  .steps-table td .status { font-family: var(--sans); font-size: 12px; border-radius: 999px; padding: 2px 9px; }
+  .status.overlap { background: #fee2e2; color: #991b1b; }
+  .status.separated { background: #dcfce7; color: #166534; }
+  .status.start { background: #e7e5e4; color: #44403c; }
+  .readout { margin: 12px 2px 0; font-size: 13.5px; color: #443e35; font-family: var(--mono);
+              background: #f6f1e6; border-radius: 9px; padding: 10px 14px; }
+  .cross-note { margin: 10px 2px 0; font-size: 13px; color: var(--muted); }
+  .cross-note b { color: #5b4a2f; }
+
+  /* ---------- notes ---------- */
+  .notes-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 24px; margin-bottom: 24px; }
+  .note-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+               box-shadow: var(--shadow); padding: 22px 24px; }
+  .note-card h3 { margin: 0 0 10px; font-size: 16.5px; display: flex; gap: 10px; align-items: baseline; }
+  .note-card h3 .no { font-family: var(--mono); font-size: 12px; color: var(--orange); font-weight: 700; }
+  .note-card p { margin: 0 0 10px; font-size: 14.5px; color: #443e35; }
+  .note-card p:last-child { margin-bottom: 0; }
+  .note-card code { font-family: var(--mono); font-size: 12.5px; background: #f3eee3;
+                   border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px;
+                   color: #3a342b; }
+  .code-card pre code { font-family: var(--mono); font-size: 13px; background: none;
+                        border: none; padding: 0; border-radius: 0; color: inherit; }
+  .formula { font-family: var(--mono); font-size: 13.5px; background: #f6f1e6; border-radius: 8px;
+             padding: 10px 14px; margin: 8px 0; color: #3a342b; overflow-x: auto; }
+
+  /* ---------- code ---------- */
+  .code-card h2 { font-size: 19px; margin: 0 0 14px; }
+  .code-card pre { margin: 0 0 14px; background: #1c1917; color: #e7e0d2; border-radius: 12px;
+                   padding: 18px 20px; overflow-x: auto; font-family: var(--mono); font-size: 13px; line-height: 1.75; }
+  .code-card pre .c { color: #9c8f7a; }
+  .code-card pre .k { color: #f0a868; }
+  .code-card pre .s { color: #a7d7a7; }
+  .code-card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+  footer { border-top: 1px solid var(--line-strong); padding: 26px 0 46px; color: var(--faint);
+           font-size: 12.5px; text-align: center; }
+  footer code { font-family: var(--mono); }
+
+  @media (max-width: 960px) {
+    .grid-main { grid-template-columns: 1fr; }
+    .notes-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 16px; }
+    .card { padding: 18px 16px; }
+    .record-table { font-size: 13px; }
+    .record-table td { white-space: normal; }
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wrap mast-inner">
+    <div class="brand"><span class="brand-mark">◉</span>disk-bump-lab<span class="brand-sub">碰撞步进 · 场地记录</span></div>
+    <div class="mast-meta">RECORD BUMP-08 · 手动八格 · 节拍器关闭</div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero-head">
+    <p class="eyebrow">forceCollide(radius) · strength = 1 · iterations = 1 · 默认 velocityDecay / alphaDecay</p>
+    <h1>两个圆盘撞过了头
+      <span class="h1-sub">八步之后隔着 31.2229 —— 不是刚好贴住时的 26</span>
+    </h1>
+    <p class="lead">
+      左边圆盘半径 <b>10</b>，圆心从 <b>(0, 0)</b> 出发；右边圆盘半径 <b>16</b>，圆心从 <b>(12, 9)</b> 出发。
+      出发时两心相距 <b>15</b>，比半径之和 <b>26</b> 短了 11，所以一开始就是叠在一起的。
+      碰撞强度为 1，每一拍只处理一轮推开；速度衰减与冷却沿用这套步进的默认值；节拍器先关上，
+      一格一格手动走了八格，没有让它在背后继续跑。第八格叫停时，两心距离是 <b>31.2229</b>。
+    </p>
+    <div class="fact-chips">
+      <span class="chip chip-ink">出发两心距离 <b>15</b></span>
+      <span class="chip chip-orange">半径之和 / 贴住距离 <b>26</b>（备注参照）</span>
+      <span class="chip chip-orange">初始重叠 <b>11</b></span>
+      <span class="chip chip-blue">第八格两心距离 <b>31.2229</b></span>
+      <span class="chip chip-blue">超出贴住 <b>5.2229</b></span>
+    </div>
+  </section>
+
+  <section class="grid-main">
+
+    <!-- ================= 画面 ================= -->
+    <article class="card figure-card">
+      <header class="card-h">
+        <h2>画面 · 第八格</h2>
+        <span class="tag">两个圆盘按第八格圆心绘制 · 等比例坐标</span>
+      </header>
+      <div class="scene-wrap" id="scene" aria-label="第八格双圆盘位置图"></div>
+      <div class="legend">
+        <span><i class="mk-cross" aria-hidden="true"></i>出发圆心（十字落在 (0,0) 与 (12,9)）</span>
+        <span><i class="mk-dot blue" aria-hidden="true"></i>左盘第八格圆心 · 半径 10</span>
+        <span><i class="mk-dot orange" aria-hidden="true"></i>右盘第八格圆心 · 半径 16</span>
+      </div>
+      <p class="figure-note">
+        缝上的胶囊数字是第八格的<b>两心距离 31.2229</b>；两个圆之间的净缝宽为 5.2229。
+        贴住距离 26 只写在场地记录的备注里，<b>不写进画面</b>。
+      </p>
+    </article>
+
+    <!-- ================= 场地记录 ================= -->
+    <article class="card record-card">
+      <header class="card-h">
+        <h2>场地记录</h2>
+        <span class="tag">出发栏 / 第八格栏</span>
+      </header>
+      <table class="record-table">
+        <thead>
+          <tr>
+            <th scope="col">项目</th>
+            <th scope="col">出发栏</th>
+            <th scope="col">第八格栏</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">左圆盘<span class="r">半径 10</span></th>
+            <td class="c-start">(0, 0)</td>
+            <td class="c-final" data-expected="lx">(-9.3327, -6.9995)</td>
+          </tr>
+          <tr>
+            <th scope="row">右圆盘<span class="r">半径 16</span></th>
+            <td class="c-start">(12, 9)</td>
+            <td class="c-final" data-expected="rx">(15.6456, 11.7342)</td>
+          </tr>
+          <tr class="row-dist">
+            <th scope="row">两心距离</th>
+            <td class="c-start">15.0000</td>
+            <td class="c-final" data-expected="d">31.2229</td>
+          </tr>
+          <tr>
+            <th scope="row">圆心位移路程</th>
+            <td class="c-start">—</td>
+            <td class="move-cell">
+              半径 10 的小圆盘：<span class="mono">11.6659</span>（往左下）<br>
+              半径 16 的大圆盘：<span class="mono">4.5570</span>（往右上）
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="remark">
+        <strong>备注：</strong>刚好贴住时的两心距离等于两个半径相加：
+        10 + 16 = <span class="num26">26</span>。<br>
+        <strong>26</strong> 是“刚刚贴住”的参照值，按要求只写在本备注里，
+        不写进第八格的距离栏，也不画进画面。第八格栏的距离是实测的
+        <b>31.2229</b>，比贴住位置多走了 <b>5.2229</b>。出发时相距的
+        <b>15</b> 留在记录中用来说明它们从重叠开始（26 − 15 = 11），不拿 15 当结果。
+      </div>
+
+      <p id="engine-check" class="check" role="status">引擎复算校验：正在用仓库 src/ 步进跑八格…</p>
+    </article>
+  </section>
+
+  <!-- ================= 逐拍记录 ================= -->
+  <section class="card steps-card">
+    <header class="card-h">
+      <h2>逐拍记录（本仓库步进实跑）</h2>
+      <div class="step-controls">
+        <button type="button" id="manual-step" class="btn">走一格（+1 拍）</button>
+        <button type="button" id="manual-reset" class="btn ghost">回到第 0 格</button>
+        <button type="button" id="rerun" class="btn ghost">重新执行八格</button>
+      </div>
+    </header>
+    <div class="table-scroll">
+      <table class="steps-table">
+        <thead>
+          <tr>
+            <th scope="col">拍 k</th>
+            <th scope="col">左心 x</th>
+            <th scope="col">左心 y</th>
+            <th scope="col">右心 x</th>
+            <th scope="col">右心 y</th>
+            <th scope="col">两心距离 d</th>
+            <th scope="col">本拍末状态</th>
+          </tr>
+        </thead>
+        <tbody id="steps-body"></tbody>
+      </table>
+    </div>
+    <p id="manual-readout" class="readout">手动步进器已就位：当前第 0 格（出发）。节拍器保持关闭，不会在背后自动跑。</p>
+    <p class="cross-note">
+      读数提示：第 2 拍末 d = 25.5600，仍小于贴住距离 <b>26</b>（还叠着 0.4400）；
+      第 3 拍末 d = 27.9360，已经分开。也就是说“刚好贴住”发生在第 2 → 3 拍之间，
+      而第八格是人工叫停的位置，圆盘并没有停在刚好贴住的时候。
+    </p>
+  </section>
+
+  <!-- ================= 读数说明 ================= -->
+  <section class="notes-grid">
+    <article class="note-card">
+      <h3><span class="no">01</span>为什么第八格是 31.2229，不是 26</h3>
+      <p>每一拍的顺序是：先用 <code>forceCollide</code> 按“预测位置 + 当前速度”做一轮推开
+        （<code>iterations = 1</code> 即每拍只处理一轮），把重叠量换算成两个圆心的速度修正；
+        随后积分，位置更新并把速度乘以默认 <code>velocityDecay = 0.6</code>
+        （公开 API 的衰减系数为 0.4），alpha 冷却取默认
+        <code>alphaDecay ≈ 0.02276</code>。</p>
+      <p>推开产生的速度不会在一拍内清零，后续拍继续外推、衰减。第八格是叫停点，不是贴住点，
+        所以距离越过 26 之后又多走了 5.2229。</p>
+    </article>
+
+    <article class="note-card">
+      <h3><span class="no">02</span>两段路程加起来不是 31.2229</h3>
+      <p>半径 10 的小圆盘从出发点挪了 <b>11.6659</b>（左下），半径 16 的大圆盘只挪了
+        <b>4.5570</b>（右上），方向相反。两段路程之和是
+        <span class="formula">11.6659 + 4.5570 = 16.2229</span>
+        它不是第八格的两心距离——出发时两心本来就相距 <b>15</b>（且互相重叠）。</p>
+      <div class="formula">d₈ = 15 + 11.6659 + 4.5570 = 31.2229</div>
+      <p>31.2229 是第八格两个圆心之间的直线距离。</p>
+    </article>
+
+    <article class="note-card">
+      <h3><span class="no">03</span>小圆盘为什么挪得更多</h3>
+      <p>碰撞力按半径平方分配推开量（见 <code>src/collide.js</code> 中
+        <code>rj² / (ri² + rj²)</code> 的权重）：小圆盘（r = 10）承担
+        256 / 356 ≈ <b>71.9%</b> 的修正，大圆盘（r = 16）承担
+        100 / 356 ≈ <b>28.1%</b>。</p>
+      <div class="formula">位移比 11.6659 / 4.5570 = 2.56 = 16² / 10²</div>
+      <p>大圆盘更“沉”，所以挪得少；小圆盘被推得远，一路走向左下方。</p>
+    </article>
+
+    <article class="note-card">
+      <h3><span class="no">04</span>画面怎么读</h3>
+      <p>两个实心圆严格按第八格圆心与半径绘制：左圆 r = 10，右圆 r = 16，两圆不再重叠，中间留缝。
+        两个红色小十字是<b>出发圆心</b> (0,0) 与 (12,9)，不落在第八格的圆心上——
+        左边的十字甚至落在两盘之间的缝里。</p>
+      <p>缝上的胶囊标注 <b>31.2229</b> 是两心距离；沿连心线的边缘净缝为
+        <span class="formula">31.2229 − 26 = 5.2229</span>
+        左盘圆心 x = −9.3327，其右缘在 x = 0.6673，所以这个圆已经跨到横坐标 0 的左侧并跨过 x = 0 轴；
+        右盘比出发时更靠右上。</p>
+    </article>
+  </section>
+
+  <!-- ================= 复现 ================= -->
+  <section class="card code-card">
+    <h2>复现这八格（用的就是仓库里的步进）</h2>
+<pre><code><span class="k">import</span> {forceSimulation, forceCollide} <span class="k">from</span> <span class="s">"./src/index.js"</span>;
+
+<span class="k">const</span> left  = {x: <span class="num">0</span>,  y: <span class="num">0</span>, r: <span class="num">10</span>};   <span class="c">// 半径 10，出发 (0, 0)</span>
+<span class="k">const</span> right = {x: <span class="num">12</span>, y: <span class="num">9</span>, r: <span class="num">16</span>};   <span class="c">// 半径 16，出发 (12, 9)</span>
+
+<span class="k">const</span> collide = forceCollide(d =&gt; d.r).strength(<span class="num">1</span>).iterations(<span class="num">1</span>);
+<span class="k">const</span> sim = forceSimulation([left, right])
+  .stop()                          <span class="c">// 节拍器先关上：不启动 timer</span>
+  .force(<span class="s">"collide"</span>, collide);     <span class="c">// 只挂碰撞力，无 center / x / y</span>
+
+<span class="k">for</span> (<span class="k">let</span> k = <span class="num">1</span>; k &lt;= <span class="num">8</span>; k++) sim.tick();  <span class="c">// 一格一拍，手动走八格</span>
+
+<span class="c">// left  → (-9.3327, -6.9995)
+// right → (15.6456, 11.7342)
+// 两心距离 = 31.2229</span></code></pre>
+    <p>
+      页面画面与逐拍表由 <code>demo/lab.js</code> 调用同一套 <code>src/</code> 步进实跑生成，
+      经 Rollup 打包为 <code>demo/lab.bundle.js</code>。
+      数值记录由 <code>test/bump-scene-test.js</code> 锁定，运行 <code>npm test</code> 即可复现全部四位小数。
+    </p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    disk-bump-lab · 双圆盘“撞过头”场地记录 · 引擎：<code>src/simulation.js</code> + <code>src/collide.js</code> ·
+    第八格为人工叫停帧，非贴住帧
+  </div>
+</footer>
+
+<script src="demo/lab.bundle.js" defer></script>
+</body>
+</html>

@@ -3,10 +3,12 @@ import globals from "globals";
 import {defineConfig} from "eslint/config";
 
 export default defineConfig([
-  {ignores: ["dist/"]},
+  {ignores: ["dist/", "demo/lab.bundle.js"]},
   {files: ["**/*.{js,ts}"], plugins: {js}, extends: ["js/recommended"]},
   {files: ["src/**/*.{js,ts}"], languageOptions: {globals: globals.browser}},
+  {files: ["demo/**/*.js"], languageOptions: {globals: globals.browser}},
+  {files: ["test/**/*.js"], languageOptions: {globals: globals.node}},
   {languageOptions: {ecmaVersion: 2019, sourceType: "module"}},
   {rules: {"no-cond-assign": 0, "no-useless-assignment": 0}},
-  {files: ["rollup.config.js"], languageOptions: {ecmaVersion: 2026}}
+  {files: ["rollup.config.js", "scripts/**/*.mjs"], languageOptions: {ecmaVersion: 2026}}
 ]);

@@ -42,6 +42,7 @@
   "scripts": {
     "test": "vitest run",
     "lint": "eslint",
+    "build:demo": "node scripts/build-demo.mjs",
     "prepublishOnly": "rm -rf dist && rollup -c"
   },
   "engines": {
